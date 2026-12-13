@@ -85,6 +85,7 @@
 <a href="#the-delay" class="sub">The delay</a>
 <a href="#the-reverb" class="sub">The reverb</a>
 <a href="#usb-audio" class="sub">USB audio</a>
+<a href="#bluetooth-audio" class="sub">Bluetooth audio</a>
 <a href="#voices-and-load" class="sub">Voices and load</a>
 <a href="#starting-rescue-and-uboot" class="sub">Starting, rescue and UBOOT</a>
 <a href="#the-engines">The engines</a>
@@ -558,6 +559,7 @@
 <tr><td></td><td></td><td>LOWEST, HIGHEST: the range the curve maps into (1–127)</td><td>1, 127</td></tr>
 <tr><td></td><td></td><td>FIXED: the velocity of every note when the curve is FIXED (1–127)</td><td>100</td></tr>
 <tr><td><b>AUDIO</b></td><td><b>USB</b></td><td>OUT: STEREO (the master) or TRACKS (tracks 1 to 6, each on its own channel). See USB audio</td><td>STEREO</td></tr>
+<tr><td></td><td><b>BLUETOOTH</b></td><td>POWER (ON / OFF), then SCAN and the devices. See Bluetooth audio</td><td>OFF</td></tr>
 </table>
 <p><b>MIDI in</b> comes over USB only (the SMK-37 has no MIDI IN jack). A note plays every track whose IN channel it is on, and the chosen track on the AUTO channel, at its velocity (the VELOCITY settings apply to the keys only). The CCs a track answers to, on the same channels, and sends when SEND CC is on:</p>
 <table>
@@ -624,6 +626,17 @@
 <h3 id="usb-audio">USB audio</h3>
 <p>Connected to a computer (or a phone or tablet that takes USB audio), the keyboard is also a <b>USB audio input</b>: choose "SMK-37 Tonitor" as the input in the recording program. It carries the master output, stereo, 16-bit, at <b>44.1 kHz</b> (the rate Tonitor renders at; there is no 48 kHz). It is class compliant: no driver is needed, and MIDI goes on over the same cable. The stream is taken before <b>fader 4</b>, so the fader sets the headphones' level and not the recording's.</p>
 <p><b>TRACKS.</b> In GLOBAL SETUP, AUDIO &gt; USB &gt; OUT chooses what goes out: <b>STEREO</b>, the master as above, or <b>TRACKS</b>, six mono channels, track 1 on channel 1 to track 6 on channel 6, to record the tracks apart. Each track is taken after its level, before its pan and before the master delay and reverb. When you change it, the keyboard leaves the USB for a moment and comes back as the new device (with six channels, or two); the recording program may need to choose it again. The setting is kept, and the keyboard starts as it was left.</p>
+<h3 id="bluetooth-audio">Bluetooth audio</h3>
+<p>The keyboard can play through a <b>Bluetooth speaker or headphones</b> (Bluetooth Classic, A2DP, SBC at 44.1 kHz). It is off at first. In GLOBAL SETUP, open <b>AUDIO &gt; BLUETOOTH</b>:</p>
+<p>1. <b>POWER</b>: set it to <b>ON</b>, then switch the keyboard off and on again. Bluetooth needs memory that is only taken when the keyboard starts, so it begins with the next start. Until then the row under POWER reads <b>RESTART</b>. 2. Put the speaker in <b>pairing mode</b>, then choose <b>SCAN</b> and press SAVE. For ten seconds the keyboard listens for devices (the page's title reads <b>BT SCANNING</b>); what answers is listed under SCAN. 3. Choose the speaker and press <b>SAVE</b>. The title shows <b>BT CONNECTING</b>, <b>BT PAIRING</b>, <b>BT SETTING UP</b>, then <b>BT PLAYING</b>, and the device's row shows <b>ON</b>. The first time, the keyboard pairs with it.</p>
+<p>While it plays to Bluetooth the keyboard's own output (the headphone jack) is silent; <b>fader 4</b> sets the speaker's level too. The speaker is remembered (up to four devices, the last one first): at every start with POWER on, the keyboard connects to it by itself, trying the remembered ones for 20 seconds. SAVE on the playing device lets it go; SAVE on another connects to that one. Setting POWER to OFF lets the speaker go at once.</p>
+<p>Things to know:</p>
+<ul>
+<li><b>Latency.</b> Bluetooth audio arrives late, about 150 to 300 ms with most speakers. It is fine for listening and for playing back loops, not for playing the keys in time.</li>
+<li><b>Load.</b> With Bluetooth on, part of the chip's data cache becomes memory for it, so ANIMA's wavetables are read from the flash a little more slowly: a full ANIMA patch reaches the load limit a little sooner.</li>
+<li><b>Saving.</b> Saving a session or a preset while it plays may cause a short gap on the speaker.</li>
+<li>If a start goes wrong (the keyboard resets during it), the next start skips Bluetooth and the row reads <b>SKIPPED</b>; it is back at the start after that.</li>
+</ul>
 <h3 id="voices-and-load">Voices and load</h3>
 <p>The six tracks are rendered a block of 32 samples (0.73 ms) at a time. Every sounding voice takes a share of that block. When the total passes <b>82 %</b>, Tonitor protects the audio: it ends the quietest fading tails first, then the quietest voices, each faded over a few milliseconds so nothing clicks. A latched note is never ended this way. Below 82 % nothing is cut. What each engine costs, and how much you can stack, is measured in <a href="https://github.com/nzimas/tonitor-smk37/blob/main/docs/smk37/engine-costs.md">docs/smk37/engine-costs.md</a>.</p>
 <p>With all twelve voices busy, a new note takes the release tail that has rung longest (on any track), else the oldest note held on its own track, else the oldest held anywhere, never a latched one.</p>
