@@ -5748,6 +5748,48 @@ static int cmd_setup(void)
         if (mcfg.usb_aud != 0u || !mcfg.send_note)
             printf("FAIL setup: a record from before AUDIO does not load as it was, STEREO (%u)\n", mcfg.usb_aud), fail++;
     }
+    {   /* AUDIO > BLUETOOTH > POWER: ON, written at once and kept (from the next start: here no stack, no extra rows);
+         * a record from before BLUETOOTH (format 3) loads it OFF, with no devices */
+        ses_head_t *hh = (ses_head_t *)ses_chunk;
+        int at;
+        setup_open();
+        setup_preset(2);                              /* MIDI -> AUDIO */
+        setup_press(0);                               /* its parts: USB .. */
+        setup_preset(1);                              /* .. BLUETOOTH */
+        setup_press(0);                               /* its rows: POWER */
+        if (set.lvl != 2u || strcmp(SET_PART[set.part].name, "BLUETOOTH") || set_nrows(set.part) != 1u)
+            printf("FAIL setup: AUDIO > BLUETOOTH is not the part with POWER alone\n"), fail++;
+        setup_press(0);                               /* its value .. */
+        setup_preset(1);                              /* .. ON */
+        fm1_ms += 2000u;
+        ui.force = 1;
+        ui_draw();
+        ppm("build/screens/screen-50-setup-bluetooth.ppm");
+        setup_press(0);                               /* set: written at once */
+        mcfg.bt = 0;
+        ses_scan(1);
+        setup_load();
+        if (mcfg.bt != 1u)
+            printf("FAIL setup: BLUETOOTH ON is not kept\n"), fail++;
+        at = ses_find(SET_NUM);
+        ses_flash_read(SES_LO + ses.sect[at] * SES_SECT, ses_chunk, SET_LEN);
+        if (((ses_head_t *)ses_chunk)->format != 4u)
+            printf("FAIL setup: the record is not format 4\n"), fail++;
+        hh->format = 3u;                              /* as format 3 wrote it: no BLUETOOTH */
+        hh->len = SET_LEN3;
+        hh->seq = ++ses.seq;
+        hh->body_crc = ses_crc(ses_chunk + 32u, SET_LEN3 - 32u, 0);
+        hh->head_crc = ses_crc(ses_chunk, 30u, 0);
+        ses_write_chunk(SET_NUM, SET_LEN3);
+        mcfg.bt = 1;
+        mcfg.bt_nmem = 3;
+        ses_scan(1);
+        setup_load();
+        if (mcfg.bt != 0u || mcfg.bt_nmem != 0u || mcfg.usb_aud != 0u)
+            printf("FAIL setup: a record from before BLUETOOTH does not load OFF (%u %u)\n", mcfg.bt, mcfg.bt_nmem), fail++;
+        ui.set_page = 0;
+        setup_poll();
+    }
     printf("setup: %s\n", fail ? "FAILED" : "ok");
     return fail ? 1 : 0;
 }

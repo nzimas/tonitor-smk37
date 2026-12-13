@@ -12,7 +12,7 @@
 #define TONITOR_ID "SMK-37 Pro_732"    /* the package identity (tools/build.py sets it) */
 #endif
 #ifndef TONITOR_VERSION
-#define TONITOR_VERSION "BUILD 43"
+#define TONITOR_VERSION "BUILD 44"
 #endif
 #define FELUCCA_ID TONITOR_ID
 #ifndef TELEMETRY
@@ -73,4 +73,5 @@ bootguard_t bootguard __attribute__((section(".noinit")));
 #include "sessions.c"
 #include "setup.c"
 #include "backup.c"
+#include "bta.c"               /* Bluetooth audio (TONITOR_BT) */
 #include "main.c"

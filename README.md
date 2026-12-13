@@ -99,8 +99,9 @@ DX7 voices from which five FM families were learned.
 - **The documentation and the logo** written for Tonitor are under the **MIT licence**
   ([`LICENSES/MIT.txt`](LICENSES/MIT.txt)).
 - Third-party parts keep their own licences: msfa (Apache-2.0), the LIRA-8 architecture (BSD 3-clause),
-  Noisferatu's techniques (GPL-3.0), Rings (MIT), the fonts (SIL OFL 1.1), the JieLi SDK files placed in the
-  package (Apache-2.0).
+  Noisferatu's techniques (GPL-3.0), Rings (MIT), the Bluetooth stack (GPL-3.0 or MPL-2.0), the radio's
+  calibration and the SBC encoder (Apache-2.0), micro-ecc (BSD 2-clause), the fonts (SIL OFL 1.1), the JieLi
+  SDK files placed in the package (Apache-2.0).
 
 [`LICENSING.md`](LICENSING.md) lists every file and its licence.
 
@@ -114,6 +115,10 @@ Tonitor is by Nuno Zimas. It stands on the work of others:
 - **SLOOP** (`genkigenki/sloop-fm1`, branch `smk37`): the SMK-37 installer and the TRS MIDI output.
 - **fm1_rescue.py** by Charles Vestal ([fm1-x0x](https://github.com/charlesvestal/fm1-x0x)), on which the
   backup tool is based.
+- **Bluetooth audio**: the Bluetooth Classic stack by **Henri David** from
+  [**Optimist**](https://github.com/w0ts/optimist), as [**fm1-base**](https://github.com/charlesvestal/fm1-base)
+  by **Charles Vestal** packages it, with the radio drivers and the radio's own calibration of
+  [**felucca-bsp**](https://github.com/hugelton/felucca-bsp); AOSP's SBC encoder; micro-ecc by Kenneth MacKay.
 - **msfa** by Google Inc. and Pascal Gauthier (Apache-2.0), from Dexed, in Felucca's integer port: the FM.
 - **ANIMA** and **BAYAREA** are ported from the anima and bayarea opcodes of Vascular; **HIVE** from the
   SWARMER machine of DigiRust. **OBRADOR** is Tonitor's own, written with

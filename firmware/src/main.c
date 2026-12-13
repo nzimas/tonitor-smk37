@@ -83,6 +83,9 @@ void fm1_alnk0_irq(void)         /* via isr_alnk0 (hal/fm1_isr.S) */
 #if FELUCCA_UAC
             uac_tap(usb_blk, CTL);               /* (the block, Q15, to the host -- before the MASTER knob: usb.c) */
 #endif
+            if (tn_bt_feed(o + 2u * b, CTL))     /* (to a Bluetooth speaker: the jack silent meanwhile, bta.c) */
+                for (i = 0; i < 2u * CTL; i++)
+                    o[2u * b + i] = 0;
             for (i = 0; i < 2u * CTL; i++)
                 o[2u * b + i] <<= OUT_SHIFT;
         }
@@ -643,6 +646,7 @@ static void fm1_main(void)
     sounds_init();                                   /* a sound of each engine for every layer (measured: the one it plays) */
     scale_draw();                                    /* a scale and root at random (the host's tests: C major) */
     lx_post();
+    tn_bt_boot();                                    /* AUDIO > BLUETOOTH on: the cache's RAM, the radio up (bta.c) */
     /* CPU1: after a supply setup that held, on a boot after no failed one, and not barred since power-on. It starts
      * through the mask ROM before it reaches our RAM loop: the PC limit only after (Melodee) */
     if (fm1_core1_boot_allowed(fm1_power_ready, bootguard.failed))
@@ -692,6 +696,7 @@ static void fm1_main(void)
                 enter_uboot("UBOOT");
         }
         ota_service();                               /* the installer's handshake */
+        tn_bt_poll();                                /* Bluetooth audio (bta.c) */
         if (usb.ota_req) {
             uint32_t l;
             usb.ota_req = 0;

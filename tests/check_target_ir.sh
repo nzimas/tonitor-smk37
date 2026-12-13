@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")/.."
 mkdir -p build/check
 clang --target=i686-unknown-linux-gnu -O2 -std=gnu99 -ffreestanding -fno-builtin -Wall -Wno-unused-function \
-    -Werror -Ifirmware/hal -Ifirmware/src -Ibuild/gen -S -emit-llvm firmware/src/tonitor.c -o build/check/tonitor.ll
+    -Werror -DTONITOR_BT=1 -U__linux__ -U__unix__ -U__unix -Uunix -U__gnu_linux__ -Ifirmware/hal -Ifirmware/src -Ibuild/gen -Itests/ir_include -S -emit-llvm firmware/src/tonitor.c -o build/check/tonitor.ll
 bad=$(grep -nE "\b(udiv|sdiv|urem|srem) i64|\bf(add|sub|mul|div|cmp|neg)\b|fptosi|fptoui|sitofp|uitofp|fpext|fptrunc|\bdouble\b|\bfloat\b|(shl|lshr|ashr) i64 %[a-z0-9._]+, %" build/check/tonitor.ll || true)
 if [ -n "$bad" ]; then
     echo "check_target_ir: the firmware needs a runtime the FM-1 does not have:"

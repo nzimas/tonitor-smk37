@@ -16,9 +16,12 @@ typedef struct {
     uint8_t vel_lo, vel_hi;      /* .. brought into this range, 1 .. 127 .. */
     uint8_t vel_fix;             /* .. or this one for every note (VC_FIXED) */
     uint8_t usb_aud;             /* (GLOBAL SETUP's AUDIO, SET_FORMAT 3) USB audio: 0 STEREO (the mix), 1 TRACKS (six) */
+    uint8_t bt;                  /* (SET_FORMAT 4) AUDIO > BLUETOOTH: the mix to a speaker (bta.c), from the next start */
+    uint8_t bt_own[6], bt_own_set, bt_nmem;   /* .. our Bluetooth address (made once), the devices remembered .. */
+    uint8_t bt_mem[4 * 40];      /* .. with their keys (bt/br/bt_audio.h struct bta_mem x BTA_MEMS) */
 } midi_cfg_t;
 enum { VC_LINEAR, VC_LIGHT, VC_HEAVY, VC_FIXED, VC_N };
-#define MIDI_CFG0 {{1, 2, 3, 4, 5, 6}, 16, {1, 2, 3, 4, 5, 6}, 1, 1, 0, 0, 1, 1, VC_LINEAR, 1, 127, 100, 0}
+#define MIDI_CFG0 {{1, 2, 3, 4, 5, 6}, 16, {1, 2, 3, 4, 5, 6}, 1, 1, 0, 0, 1, 1, VC_LINEAR, 1, 127, 100, 0, 0, {0}, 0, 0, {0}}
 static midi_cfg_t mcfg = MIDI_CFG0;
 
 static uint16_t midi_held[NLAYER][8];            /* (each track's notes sent on, a bit each: one off each) */

@@ -2,6 +2,22 @@
 
 This is the changelog of the Tonitor port for the M-VAVE SMK-37 Pro, newest first. The port began from Tonitor 0.53 for the FM-1 (commit c39d18f of nzimas/tonitor). Build 1 never shipped, so the list starts at BUILD 2. For the history before the port, see the [FM-1 Tonitor changelog](https://nzimas.github.io/tonitor/changelog.html).
 
+## BUILD 44
+
+13 December 2026
+
+Added
+- Bluetooth audio: the keyboard plays through a Bluetooth speaker or headphones (A2DP, SBC, 44.1 kHz). GLOBAL SETUP >
+  AUDIO > BLUETOOTH: POWER ON (from the next start), SCAN, then SAVE on a device to pair and connect. The speaker is
+  remembered (up to four) and connected again at every start. While it plays the headphone jack is silent; fader 4
+  sets its level. Expect 150 to 300 ms of latency: for listening, not for playing in time. The stack is Henri
+  David's own Bluetooth Classic stack from Optimist, as fm1-base packages it, with felucca-bsp's radio drivers and
+  the radio's own calibration at every start: no vendor library. Its memory is part of the data cache turned into
+  RAM, only on starts with Bluetooth on.
+
+Changed
+- ANIMA keeps 11 wavetables in RAM instead of 13 (the room Bluetooth needs).
+
 ## BUILD 43
 
 28 October 2026

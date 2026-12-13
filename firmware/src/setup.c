@@ -17,15 +17,20 @@
  *                     FIXED (every note, the curve FIXED)       1 .. 127
  *   AUDIO     USB     OUT                                       STEREO (the mix) / TRACKS (the six, each mono):
  *                                                               the keyboard leaves the USB a moment and comes back
+ *             BLUETOOTH  POWER                                  ON / OFF: the mix to a Bluetooth speaker or headphones
+ *                                                               (bta.c), from the next start (its memory is taken then)
+ *                        SCAN, then the devices                 SAVE: a scan (10 s); SAVE on a device connects to it
+ *                                                               (pairing the first time), on the connected one lets go
  *
  * And what the settings do in the main loop: MIDI in routed by channel to the tracks (midi_take), its CCs set the
  * tracks' level, pan, macros, filter and sends; the same sent out when they change (midi_poll). */
 
 #define SET_NUM (PRE_NUM + 2u)                   /* (the record's number: after the presets' two) */
-#define SET_FORMAT 3u                            /* 3: AUDIO; 2: VELOCITY (format 1: the MIDI settings only; read still) */
+#define SET_FORMAT 4u                            /* 4: BLUETOOTH; 3: AUDIO; 2: VELOCITY (format 1: the MIDI settings only) */
 #define SET_LEN (32u + sizeof(midi_cfg_t))
 #define SET_LEN1 (32u + __builtin_offsetof(midi_cfg_t, vel_curve))
 #define SET_LEN2 (32u + __builtin_offsetof(midi_cfg_t, usb_aud))
+#define SET_LEN3 (32u + __builtin_offsetof(midi_cfg_t, bt))
 enum { SK_ONOFF, SK_CHAN, SK_VCURVE, SK_VEL, SK_USBA };   /* (a value: ON / OFF; OFF, 1 .. 16; a curve; 1 .. 127;
                                                             * STEREO / TRACKS) */
 static const char *const VC_NAME[VC_N] = {"EVEN", "SOFT", "HARD", "FIXED"};   /* (short: beside CURVE on its row) */
@@ -44,11 +49,13 @@ static const set_row_t SET_PORT[] = {SR("USB IN", usb_in, SK_ONOFF), SR("TRS OUT
 static const set_row_t SET_VEL[] = {SR("CURVE", vel_curve, SK_VCURVE), SR("LOWEST", vel_lo, SK_VEL),
                                     SR("HIGHEST", vel_hi, SK_VEL), SR("FIXED", vel_fix, SK_VEL)};
 static const set_row_t SET_AUD[] = {SR("OUT", usb_aud, SK_USBA)};
-#define SET_NPART 7u
+static const set_row_t SET_BT[] = {SR("POWER", bt, SK_ONOFF)};   /* (then SCAN and the devices: bta.c's rows) */
+#define SET_NPART 8u
+#define SET_PART_BT 7u
 static const struct { const char *name; const set_row_t *rows; uint8_t n, sec; } SET_PART[SET_NPART] = {
     {"IN CHAN", SET_IN, NELEM(SET_IN), 0}, {"OUT CHAN", SET_OUT, NELEM(SET_OUT), 0}, {"RECEIVE", SET_RCV, NELEM(SET_RCV), 0},
     {"SEND", SET_SND, NELEM(SET_SND), 0}, {"PORTS", SET_PORT, NELEM(SET_PORT), 0}, {"KEYS", SET_VEL, NELEM(SET_VEL), 1},
-    {"USB", SET_AUD, NELEM(SET_AUD), 2}};
+    {"USB", SET_AUD, NELEM(SET_AUD), 2}, {"BLUETOOTH", SET_BT, NELEM(SET_BT), 2}};
 static const char *const SET_SECTION[3] = {"MIDI", "VELOCITY", "AUDIO"};
 /* the parts of section sec: how many, and the k-th's place in SET_PART */
 static uint32_t set_nparts(uint32_t sec)
@@ -73,6 +80,28 @@ static int32_t set_hi(const set_row_t *r)
     return r->kind == SK_ONOFF || r->kind == SK_USBA ? 1 : r->kind == SK_CHAN ? 16 : r->kind == SK_VCURVE ? VC_N - 1 : 127;
 }
 #define C_SET RGB(150, 200, 255)
+
+/* BLUETOOTH's rows after its own (SCAN, the devices): bta.c's, none without it */
+#ifndef TONITOR_BT
+#define TONITOR_BT 0
+#endif
+#if TONITOR_BT
+static uint32_t tn_bt_rows(void);
+static void tn_bt_row(uint32_t k, char *name, char *val);
+static void tn_bt_press(uint32_t k);
+static int32_t tn_bt_sig(void);
+static void tn_bt_set(int on);
+static const char *tn_bt_status(void);
+#else
+static uint32_t tn_bt_rows(void) { return 0; }
+static void tn_bt_row(uint32_t k, char *name, char *val) { (void)k, (void)name, (void)val; }
+static void tn_bt_press(uint32_t k) { (void)k; }
+static int32_t tn_bt_sig(void) { return 0; }
+static void tn_bt_set(int on) { (void)on; }
+static const char *tn_bt_status(void) { return ""; }
+#endif
+/* the rows of part p: its own, then (BLUETOOTH) the extra ones */
+static uint32_t set_nrows(uint32_t p) { return SET_PART[p].n + (p == SET_PART_BT ? tn_bt_rows() : 0u); }
 
 static struct {
     uint8_t lvl;                 /* 0 the sections, 1 a section's parts, 2 a part's rows */
@@ -114,10 +143,11 @@ static void setup_load(void)                     /* (the start, a restore: the s
     if (!ses.ok || (at = ses_find(SET_NUM)) < 0)
         return;
     ses_flash_read(SES_LO + ses.sect[at] * SES_SECT, &h, sizeof h);
-    if (!(h.format == SET_FORMAT && h.len == SET_LEN) && !(h.format == 2u && h.len == SET_LEN2) &&
-        !(h.format == 1u && h.len == SET_LEN1))
+    if (!(h.format == SET_FORMAT && h.len == SET_LEN) && !(h.format == 3u && h.len == SET_LEN3) &&
+        !(h.format == 2u && h.len == SET_LEN2) && !(h.format == 1u && h.len == SET_LEN1))
         return;
-    c = D;                                       /* (format 1: VELOCITY as the defaults; 1 and 2: AUDIO, STEREO) */
+    c = D;                                       /* (format 1: VELOCITY as the defaults; 1 and 2: AUDIO, STEREO; 1 .. 3:
+                                                  * BLUETOOTH off, no devices) */
     ses_flash_read(SES_LO + ses.sect[at] * SES_SECT + 32u, &c, h.len - 32u);
     if (ses_crc((const uint8_t *)&c, h.len - 32u, 0) != h.body_crc)
         return;
@@ -182,6 +212,8 @@ static void setup_press(int sh)
         set.edit = 0;
     } else if (!set.edit && !set.row)            /* (BACK) */
         set.lvl = 1;
+    else if (!set.edit && set.row > SET_PART[set.part].n)
+        tn_bt_press(set.row - 1u - SET_PART[set.part].n);   /* (BLUETOOTH's SCAN or a device) */
     else if (!set.edit) {
         set.edit = 1;
         set.val = *set_ptr(&SET_PART[set.part].rows[set.row - 1u]);
@@ -195,6 +227,10 @@ static void setup_press(int sh)
             set.dirty = 1;
             if (p == &mcfg.trs_out)
                 smo_on(mcfg.trs_out);            /* (ON: the jack tried again) */
+            if (p == &mcfg.bt) {
+                tn_bt_set(mcfg.bt);              /* (OFF: let go at once; ON: from the next start) */
+                setup_write();
+            }
         }
     }
 }
@@ -205,7 +241,7 @@ static void setup_preset(int32_t s)
     else if (set.lvl == 1u)
         set.pc = (uint8_t)clampi((int32_t)set.pc + s, 0, (int32_t)set_nparts(set.sec));
     else if (!set.edit)
-        set.row = (uint8_t)clampi((int32_t)set.row + s, 0, (int32_t)SET_PART[set.part].n);
+        set.row = (uint8_t)clampi((int32_t)set.row + s, 0, (int32_t)set_nrows(set.part));
     else
         set.val = (int16_t)clampi(set.val + s, set_lo(&SET_PART[set.part].rows[set.row - 1u]),
                                   set_hi(&SET_PART[set.part].rows[set.row - 1u]));
@@ -254,8 +290,8 @@ static void setup_draw(void)
 {
     uint32_t n, sel, top, r;
     int32_t key = set.lvl * 1000000 + set.sec * 100000 + set.part * 10000 + set.pc * 1000 + set.row * 100 +
-                  set.edit * 50 + set.val;
-    char t[20];
+                  set.edit * 50 + set.val + (set.lvl == 2u && set.part == SET_PART_BT ? tn_bt_sig() * 7 : 0);
+    char t[28];
     if (!ui.force && key == set.shown)
         return;
     set.shown = key;
@@ -271,14 +307,22 @@ static void setup_draw(void)
         str_cpy(t, SET_SECTION[SET_PART[set.part].sec], sizeof t);
         str_cpy(t + str_len(t), " ", 2);
         str_cpy(t + str_len(t), SET_PART[set.part].name, sizeof t - str_len(t));
+        if (set.part == SET_PART_BT)
+            str_cpy(t, "AUDIO BT", sizeof t);    /* ("AUDIO BLUETOOTH" is too long for the title) */
+        if (set.part == SET_PART_BT && tn_bt_status()[0]) {
+            str_cpy(t, "BT ", sizeof t);         /* (BLUETOOTH's page: what the link does, in the title) */
+            str_cpy(t + 3, tn_bt_status(), sizeof t - 3u);
+        }
         set_title(t);
-        n = SET_PART[set.part].n + 1u;           /* (BACK, then the rows) */
+        if (set.row > set_nrows(set.part))
+            set.row = (uint8_t)set_nrows(set.part);   /* (BLUETOOTH's list shorter now) */
+        n = set_nrows(set.part) + 1u;            /* (BACK, then the rows) */
         sel = set.row;
     }
     top = n <= 5u || sel < 2u ? 0u : sel > n - 3u ? n - 5u : sel - 2u;
     for (r = 0; r < 5u; r++) {
         uint32_t i = top + r;
-        char v[8];
+        char v[14], nm[20];
         if (i >= n) {
             set_line(r, 0, 0, 0, 0);
             continue;
@@ -289,7 +333,10 @@ static void setup_draw(void)
             set_line(r, "BACK", 0, i == sel, 0);
         else if (set.lvl == 1u)
             set_line(r, SET_PART[set_part_at(set.sec, i - 1u)].name, 0, i == sel, 0);
-        else {
+        else if (i > SET_PART[set.part].n) {
+            tn_bt_row(i - 1u - SET_PART[set.part].n, nm, v);
+            set_line(r, nm, v, i == sel, 0);
+        } else {
             const set_row_t *w = &SET_PART[set.part].rows[i - 1u];
             set_text(w, set.edit && i == sel ? set.val : *set_ptr(w), v);
             set_line(r, w->name, v, i == sel, set.edit && i == sel);

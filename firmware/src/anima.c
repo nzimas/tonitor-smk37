@@ -160,7 +160,7 @@ AINL int32_t an_rd(const int16_t *d, uint32_t ph)
 #endif
 #define AN_SVF(c, hz, q) svf_coef(c, AN_HALF ? clampi((hz) * 2, 16, TANG_FMAX) : (hz), q)
 #ifndef AN_CACHE_N
-#define AN_CACHE_N 13u              /* (~26 KB of the pool: as many as leave it its 8 KB headroom beside CPU1's
+#define AN_CACHE_N 11u              /* (~26 KB of the pool: as many as leave it its 8 KB headroom beside CPU1's
                                      * stacks and the two cores' buffers) */
 #endif
 static int16_t an_cache[AN_CACHE_N][AN_TSIZE + 1u] POOL;

@@ -867,6 +867,7 @@ starts with **BACK**. A track pad also closes it. What changed is written to the
 | | | LOWEST, HIGHEST: the range the curve maps into (1–127) | 1, 127 |
 | | | FIXED: the velocity of every note when the curve is FIXED (1–127) | 100 |
 | **AUDIO** | **USB** | OUT: STEREO (the master) or TRACKS (tracks 1 to 6, each on its own channel). See USB audio | STEREO |
+| | **BLUETOOTH** | POWER (ON / OFF), then SCAN and the devices. See Bluetooth audio | OFF |
 
 **MIDI in** comes over USB only (the SMK-37 has no MIDI IN jack). A note plays every track whose IN channel it is
 on, and the chosen track on the AUTO channel, at its velocity (the VELOCITY settings apply to the keys only). The
@@ -1016,6 +1017,34 @@ and not the recording's.
 is taken after its level, before its pan and before the master delay and reverb. When you change it, the keyboard
 leaves the USB for a moment and comes back as the new device (with six channels, or two); the recording program may
 need to choose it again. The setting is kept, and the keyboard starts as it was left.
+
+### Bluetooth audio
+
+The keyboard can play through a **Bluetooth speaker or headphones** (Bluetooth Classic, A2DP, SBC at 44.1 kHz).
+It is off at first. In GLOBAL SETUP, open **AUDIO > BLUETOOTH**:
+
+1. **POWER**: set it to **ON**, then switch the keyboard off and on again. Bluetooth needs memory that is only
+   taken when the keyboard starts, so it begins with the next start. Until then the row under POWER reads
+   **RESTART**.
+2. Put the speaker in **pairing mode**, then choose **SCAN** and press SAVE. For ten seconds the keyboard
+   listens for devices (the page's title reads **BT SCANNING**); what answers is listed under SCAN.
+3. Choose the speaker and press **SAVE**. The title shows **BT CONNECTING**, **BT PAIRING**, **BT SETTING UP**,
+   then **BT PLAYING**, and the device's row shows **ON**. The first time, the keyboard pairs with it.
+
+While it plays to Bluetooth the keyboard's own output (the headphone jack) is silent; **fader 4** sets the
+speaker's level too. The speaker is remembered (up to four devices, the last one first): at every start with
+POWER on, the keyboard connects to it by itself, trying the remembered ones for 20 seconds. SAVE on the playing
+device lets it go; SAVE on another connects to that one. Setting POWER to OFF lets the speaker go at once.
+
+Things to know:
+
+- **Latency.** Bluetooth audio arrives late, about 150 to 300 ms with most speakers. It is fine for listening and
+  for playing back loops, not for playing the keys in time.
+- **Load.** With Bluetooth on, part of the chip's data cache becomes memory for it, so ANIMA's wavetables are
+  read from the flash a little more slowly: a full ANIMA patch reaches the load limit a little sooner.
+- **Saving.** Saving a session or a preset while it plays may cause a short gap on the speaker.
+- If a start goes wrong (the keyboard resets during it), the next start skips Bluetooth and the row reads
+  **SKIPPED**; it is back at the start after that.
 
 ### Voices and load
 

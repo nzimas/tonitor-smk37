@@ -36,7 +36,7 @@ static const char *const ENG_NAME[NENG] = {"FM", "ANIMA", "CALIGULA", "RUSSOLO",
 #include "midi.c"                /* (the MIDI settings, the notes sent out) */
 
 static fm_patch_t fm_buf[NLAYER][2];
-static an_design_t an_buf[NLAYER][2];
+static an_design_t an_buf[NLAYER][2] POOL;
 static volatile uint8_t fm_pub[NLAYER], fm_use[NLAYER], an_pub[NLAYER], an_use[NLAYER];
 /* CALIGULA (cal.c): one organism a layer, played by its notes as the other engines are */
 static cal_design_t cal_buf[NLAYER][2];

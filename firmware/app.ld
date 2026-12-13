@@ -17,6 +17,7 @@ MEMORY
     RAM    (rwx) : ORIGIN = 0x01C08000, LENGTH = 96K
     POOL   (rw)  : ORIGIN = 0x01C20000, LENGTH = 0x54000
     NOINIT (rw)  : ORIGIN = 0x01C7C000, LENGTH = 0x3D50
+    CRAM   (rw)  : ORIGIN = 0x01F28000, LENGTH = 20K   /* data-cache ways 0..4 as RAM: only on a start with Bluetooth on (bta.c) */
 }
 SECTIONS
 {
@@ -37,6 +38,9 @@ SECTIONS
     _cpu1_ustack_top = _cpu1_stacks_lo + 4096;
     _cpu1_sstack_top = _cpu1_stacks_lo + 8192;
     .noinit (NOLOAD) : { *(.noinit*) } > NOINIT
+    /* the Bluetooth stack's CPU-only state (bta.c BT_CRAM), then its lent block: real memory only once tn_bt_boot has
+     * turned the ways into RAM (zeroed); never touched otherwise */
+    .cram (NOLOAD) : { . = ALIGN(4); _cram_start = .; *(.cram*) . = ALIGN(4); _cram_end = .; } > CRAM
     _guard0 = 0x01C74000; _ustack_lo = 0x01C74100; _ustack_top = 0x01C7A000;
     _guard1 = 0x01C7A000; _sstack_lo = 0x01C7A100; _sstack_top = 0x01C7C000;
     /DISCARD/ : { *(.comment) *(.note*) }

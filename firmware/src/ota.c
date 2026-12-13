@@ -169,7 +169,18 @@ static uint32_t ota_take(void)
 /* main loop, outside a session: answer handshakes */
 static void ota_service(void)
 {
-    uint32_t d = ota_take();
+    uint32_t d;
+#ifndef FELUCCA_LOADER
+    {
+        const uint8_t *p;
+        uint32_t n;
+        if (ota_frame_get(&p, &n) && tn_bt_frame(p, n)) {   /* (TONITOR: Bluetooth's check from a computer, bta.c) */
+            ota_frame_done();
+            return;
+        }
+    }
+#endif
+    d = ota_take();
     if (d == 7u && ota_dec[2] == 0x11)
         ota_reply_identity();
 #ifndef FELUCCA_LOADER
